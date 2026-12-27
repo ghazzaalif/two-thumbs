@@ -1,0 +1,1 @@
+words.txt is adapted from the data in wordfreq (https://github.com/rspeer/wordfreq) by Robyn Speer, filtered and merged, under CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/

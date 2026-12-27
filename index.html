@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two Thumbs: run Windows with a game controller</title>
+<meta name="claude:search" content="Website for Two Thumbs, a Windows app that turns an Xbox or PlayStation controller into a mouse and keyboard. Visitors try a drawing of the controller, see the quick menu and on-screen keyboard, read about Plus (under development), and download the app. White, black and red Swiss poster look.">
+<meta name="description" content="Two Thumbs turns an Xbox or PlayStation controller into the mouse and keyboard for Windows. Free, nothing to install.">
+<link rel="icon" href="icon.png">
+<style>
+@font-face{font-family:Heros;src:url(heros-regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Heros;src:url(heros-bold.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:HerosCn;src:url(heros-cn.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:light dark;--paper:light-dark(#fff,#101012);--card:light-dark(#f7f7f8,#1a1a1d);--ink:light-dark(#0a0a0a,#f2f2f4);--on-ink:light-dark(#fff,#101012);--quiet:light-dark(#5c5c63,#a6a6ae);--hair:light-dark(#bdbdc4,#46464d);--red:#e4002b;--on-red:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0}
+html{scroll-padding-top:24px}
+body{background:var(--paper);color:var(--ink);font:400 18px/1.5 Heros,"Helvetica Neue",Helvetica,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,b,summary,.btn{font-weight:700}
+h1{font-size:clamp(46px,6.4vw,88px);line-height:1;letter-spacing:-.025em;text-wrap:balance}
+h2{font-size:clamp(34px,4.4vw,58px);line-height:1.04;letter-spacing:-.02em;text-wrap:balance}
+h3{font-size:22px;line-height:1.25}
+p{max-width:34em;text-wrap:pretty}
+a{color:inherit;text-underline-offset:4px}
+.wrap{max-width:1240px;margin-inline:auto;padding-inline:clamp(20px,4vw,48px)}
+.band{padding-block:clamp(64px,8vw,112px)}
+.btn{display:inline-flex;align-items:center;min-height:56px;padding:0 28px;background:var(--red);color:var(--on-red);font-size:20px;text-decoration:none;border:0;cursor:pointer}
+.btn:hover{background:var(--ink);color:var(--on-ink)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+svg text{font-family:Heros,"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:700;user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:32px;padding-block:22px;font-size:17px}
+.top .mark{display:flex;align-items:center;gap:12px;font-weight:700;font-size:21px;text-decoration:none;margin-right:auto}
+.top img{width:30px;height:30px;outline:1px solid var(--hair)}
+.top nav{display:flex;gap:28px}
+.top nav a{text-decoration:none;padding-block:10px}
+.top nav a:hover{text-decoration:underline;text-decoration-thickness:2px}
+@media(max-width:720px){.top nav{gap:20px}.top nav a:not(:last-child){display:none}}
+</style>
+<header class="wrap top">
+  <a class="mark" href="#top"><img src="icon.png" alt="">Two Thumbs</a>
+  <nav aria-label="Page">
+    <a href="#quick-menu">Quick menu</a>
+    <a href="#keyboard">Keyboard</a>
+    <a href="#plus">Plus</a>
+    <a href="#install">Install</a>
+  </nav>
+</header>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,64px);align-items:center;padding-block:clamp(28px,5vw,72px) clamp(64px,8vw,112px);border-top:3px solid var(--ink)}
+.hero .lead{font-size:clamp(19px,1.7vw,23px);line-height:1.42;margin:26px 0 34px}
+.hero small{display:block;margin-top:16px;font-size:16px;color:var(--quiet)}
+.pad{display:block;width:100%;height:auto;overflow:visible;touch-action:manipulation}
+.pad .L{fill:var(--ink)}.pad .R{fill:var(--red)}
+.pad .shell{fill:var(--paper);stroke-width:3}
+.pad .L.shell{stroke:var(--ink)}.pad .R.shell{stroke:var(--red)}
+.pad [data-b]{cursor:pointer;outline:none}
+.pad .cut{fill:none;stroke-width:2.5}
+.pad .l .cut{stroke:var(--on-ink)}.pad .r .cut{stroke:var(--on-red)}
+.pad .l .hole{fill:var(--on-ink)}.pad .r .hole{fill:var(--on-red)}
+.pad .l text{fill:var(--on-ink)}.pad .r text{fill:var(--on-red)}
+.pad .hit{fill:transparent}
+.pad .l:is(.on,:hover,:focus-visible) .cut{fill:var(--on-ink)}
+.pad .r:is(.on,:hover,:focus-visible) .cut{fill:var(--on-red)}
+.pad .r:is(.on,:hover,:focus-visible) text{fill:var(--red)}
+.pad .L.shell:is(.on,:hover,:focus-visible){fill:var(--ink)}
+.pad .R.shell:is(.on,:hover,:focus-visible){fill:var(--red)}
+.pad .bar{stroke-width:2.4;stroke-linecap:round;fill:none}
+.pad .l .bar{stroke:var(--on-ink)}.pad .r .bar{stroke:var(--on-red)}
+.pad .l:is(.on,:hover,:focus-visible) .bar{stroke:var(--ink)}
+.pad .r:is(.on,:hover,:focus-visible) .bar{stroke:var(--red)}
+.pad .dot{opacity:0}
+.pad :is(.on,:hover,:focus-visible)>.dot{opacity:1}
+.pad :focus-visible .hole,.pad :focus-visible .cut{stroke:var(--quiet);stroke-width:4}
+.says{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:stretch;border:2px solid var(--ink);min-height:68px;margin-top:22px}
+.says b{display:grid;place-items:center;min-width:92px;padding:0 18px;background:var(--ink);color:var(--on-ink);font-size:20px}
+.says.right b{background:var(--red);color:var(--on-red)}
+.says span{padding:12px 20px;align-self:center;font-size:clamp(18px,1.6vw,21px);line-height:1.3;font-weight:700}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main id="top">
+<section class="wrap"><div class="hero">
+  <div>
+    <h1>Run Windows with two thumbs</h1>
+    <p class="lead">Two Thumbs turns an Xbox or PlayStation controller into the mouse and keyboard for your PC. For the sofa, the bed, and every time the keyboard is across the room.</p>
+    <a class="btn" data-get href="TwoThumbs.exe" download>Download for Windows</a>
+    <small>Free. 4.8 MB. Windows 10 or 11, 64-bit.</small>
+    <small data-note role="status"></small>
+  </div>
+  <div>
+    <svg class="pad" id="pad" viewBox="-226 -180 452 336" role="group" aria-label="A game controller. Its left half is black and its right half is red.">
+      <rect class="L shell" data-b="LT" x="-152" y="-175" width="64" height="67" rx="18"/>
+      <rect class="R shell" data-b="RT" x="88" y="-175" width="64" height="67" rx="18"/>
+      <g stroke="var(--paper)" stroke-width="9"><rect x="-173" y="-132" width="106" height="57" rx="14"/><rect x="67" y="-132" width="106" height="57" rx="14"/></g>
+      <rect class="L shell" data-b="LB" x="-173" y="-132" width="106" height="57" rx="14"/>
+      <rect class="R shell" data-b="RB" x="67" y="-132" width="106" height="57" rx="14"/>
+      <g stroke="var(--paper)" stroke-width="9" stroke-linejoin="round"><use href="#half" transform="translate(2.5 0)"/><use href="#half" transform="translate(-2.5 0) scale(-1 1)"/></g>
+      <defs><path id="half" d="M0-104C40-104 70-108 104-108C160-108 186-84 200-20C212 34 224 84 214 122C206 152 170 156 148 128C128 102 112 74 78 70C50 68 30 68 0 68Z"/></defs>
+      <use class="R" href="#half" transform="translate(2.5 0)"/><use class="L" href="#half" transform="translate(-2.5 0) scale(-1 1)"/>
+      <g class="l" data-b="LS"><circle class="hole" cx="-122" cy="-40" r="37"/><g data-stick="L"><circle class="L" cx="-122" cy="-40" r="24"/><circle class="hole dot" cx="-122" cy="-40" r="13"/></g></g>
+      <g class="r" data-b="RS"><circle class="hole" cx="64" cy="26" r="37"/><g data-stick="R"><circle class="R" cx="64" cy="26" r="24"/><circle class="hole dot" cx="64" cy="26" r="13"/></g></g>
+      <g class="l" data-b="DP"><path class="cut" d="M-74.500-5.750h21v21h21v21h-21v21h-21v-21h-21v-21h21z"/></g>
+      <g class="r" data-b="Y"><circle class="cut" cx="122" cy="-73" r="15"/><text x="122" y="-67.500" text-anchor="middle" font-size="16">Y</text></g>
+      <g class="r" data-b="X"><circle class="cut" cx="89" cy="-40" r="15"/><text x="89" y="-34.500" text-anchor="middle" font-size="16">X</text></g>
+      <g class="r" data-b="B"><circle class="cut" cx="155" cy="-40" r="15"/><text x="155" y="-34.500" text-anchor="middle" font-size="16">B</text></g>
+      <g class="r" data-b="A"><circle class="cut" cx="122" cy="-7" r="15"/><text x="122" y="-1.500" text-anchor="middle" font-size="16">A</text></g>
+      <g class="l" data-b="View"><rect class="cut" x="-46" y="-63" width="34" height="22" rx="11"/><path class="bar" d="M-34-56h7v5h-7zM-30.500-52.500h7v5h-7z"/></g>
+      <g class="r" data-b="Menu"><rect class="cut" x="12" y="-63" width="34" height="22" rx="11"/><path class="bar" d="M24-56h10M24-52h10M24-48h10"/></g>
+    </svg>
+    <div class="says" id="says" aria-live="polite"><b>Try it</b><span>Press any button on the drawing, or on a controller you have connected.</span></div>
+  </div>
+</div></section>
+
+<style>
+.menu{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(32px,6vw,96px);align-items:center;border-top:1px solid var(--hair)}
+.wheel{display:block;width:100%;max-width:560px;height:auto;touch-action:pan-y}
+.menu p{margin-top:22px}
+.pages{display:flex;flex-wrap:wrap;gap:8px;margin-top:32px;padding:0;list-style:none}
+.pages button{min-height:48px;padding:0 18px;font:700 18px/1 Heros,"Helvetica Neue",Helvetica,Arial,sans-serif;background:none;color:var(--ink);border:2px solid var(--ink);cursor:pointer}
+.pages button:hover,.pages button[aria-pressed=true]{background:var(--ink);color:var(--on-ink)}
+@media(max-width:900px){.menu{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="wrap" id="quick-menu"><div class="menu band">
+  <svg class="wheel" id="wheel" viewBox="-276 -276 552 552" role="img"></svg>
+  <div>
+    <h2>Hold, aim, let go</h2>
+    <p>Hold the right trigger and a menu opens around the cursor. Push either stick towards what you want and let go. Directions never move, so your thumb can learn them.</p>
+    <p>It opens on the page that fits: Web in a browser, Media over a film, Edit everywhere else.</p>
+    <ul class="pages" id="pages" aria-label="Pages of the quick menu"></ul>
+  </div>
+</div></section>
+
+<style>
+.keys{border-top:1px solid var(--hair)}
+.keys header{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(20px,6vw,96px);align-items:end;margin-bottom:clamp(32px,4vw,56px)}
+.keys img{display:block;width:100%;height:auto}
+.keys .night{display:none}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .keys .day{display:none}:root:not([data-theme=light]) .keys .night{display:block}}
+:root[data-theme=dark] .keys .day{display:none}:root[data-theme=dark] .keys .night{display:block}
+.halves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,48px);margin-top:28px}
+.halves div{border-top:6px solid var(--ink);padding-top:18px}
+.halves div+div{border-color:var(--red)}
+.halves p{margin-top:6px}
+@media(max-width:900px){.keys header,.halves{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.keys figure{overflow-x:auto;margin-inline:-20px;padding-inline:20px}.keys img{width:640px;max-width:none}}
+</style>
+<section class="wrap" id="keyboard"><div class="keys band">
+  <header>
+    <h2>A keyboard with one half for each thumb</h2>
+    <p>Each stick points at a letter on its own side, and the trigger above it types. It opens by itself when you click a text box.</p>
+  </header>
+  <figure tabindex="0" aria-label="The Two Thumbs keyboard">
+    <img class="day" src="keyboard-light.png" width="1860" height="748" alt="On-screen keyboard split down the middle. The left stick is on E and the right stick is on L. Suggestions read selamat, selalu, selama.">
+    <img class="night" src="keyboard-dark.png" width="1860" height="748" alt="The same keyboard in its dark version.">
+  </figure>
+  <div class="halves">
+    <div><h3>Hold for the symbol</h3><p>Keep the trigger down and the letter becomes the number or sign in its corner. Holding the full stop gives .com.</p></div>
+    <div><h3>English and Indonesian together</h3><p>Suggestions come from both languages at once. They are off in password boxes, and nothing you type is kept.</p></div>
+  </div>
+</div></section>
+
+<style>
+.does{border-top:1px solid var(--hair);display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(28px,5vw,80px)}
+.does dl{border-top:3px solid var(--ink)}
+.does dl div{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:8px 28px;padding-block:22px;border-bottom:1px solid var(--hair)}
+.does dt{font-weight:700;font-size:21px;line-height:1.3}
+.does dd{line-height:1.45}
+@media(max-width:900px){.does{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.does dl div{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="wrap"><div class="does band">
+  <h2>It knows what you are doing</h2>
+  <dl>
+    <div><dt>You start a full-screen game</dt><dd>It hands the controller to the game, and takes it back when you leave.</dd></div>
+    <div><dt>You watch a film</dt><dd>Its menus turn dark. Hold the right trigger and use the D-pad for volume.</dd></div>
+    <div><dt>You press B</dt><dd>In a browser it goes back. Everywhere else it closes what is open.</dd></div>
+    <div><dt>You aim at a small link</dt><dd>The cursor slows down over it. Squeeze the left trigger to slow it anywhere.</dd></div>
+    <div><dt>You lose the cursor</dt><dd>Press the left stick and a ring closes in on it.</dd></div>
+    <div><dt>You want another app</dt><dd>Tap View for the last one, or hold it and pick from everything open.</dd></div>
+  </dl>
+</div></section>
+
+<style>
+.plus{background:var(--red);color:var(--on-red);--ink:#fff}
+.plus .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(32px,6vw,96px);align-items:center}
+.plus p{margin-top:22px;font-size:20px}
+.plus .lock{display:inline-flex;align-items:center;gap:14px;padding:12px 18px;background:#fff;color:#0a0a0a}
+.plus .lock svg{width:18px;height:23px;flex:none}
+.plus .wheel{margin-left:auto}
+.plus :focus-visible{outline-color:#fff}
+.plus .kinds{margin:30px 0 0;padding:0;list-style:none;border-top:2px solid #fff}
+.plus .kinds li{display:grid;grid-template-columns:7em minmax(0,1fr);gap:16px;padding-block:14px;border-bottom:1px solid rgb(255 255 255/.55)}
+@media(max-width:900px){.plus .in{grid-template-columns:minmax(0,1fr)}.plus .wheel{margin-inline:0}}
+</style>
+<section class="plus band" id="plus"><div class="wrap in">
+  <div>
+    <h2>Plus: a page that is yours</h2>
+    <p class="lock"><svg viewBox="0 0 20 25" aria-hidden="true"><path d="M4.2 12V7a5.8 5.8 0 0 1 11.6 0v5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M0 11h20v14H0z" fill="currentColor"/></svg><b>Locked. Under development.</b></p>
+    <p>Two places on My page are free and work today. Plus will open the other six, so the eight things you open most are one push of a stick away.</p>
+    <ul class="kinds">
+      <li><b>Apps</b><span>Pick from everything installed, Store apps too.</span></li>
+      <li><b>Websites</b><span>Add the page you have open, or type an address.</span></li>
+      <li><b>Folders</b><span>Downloads, Videos, or wherever you are now.</span></li>
+    </ul>
+    <p>There is nothing to buy yet. Everything else on this page is free.</p>
+  </div>
+  <svg class="wheel" id="mine" viewBox="-276 -276 552 552" role="img" aria-label="Example of My page: Netflix and Downloads in the two free places, and six locked places."></svg>
+</div></section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(28px,4vw,56px);margin:clamp(36px,5vw,64px) 0 clamp(40px,5vw,64px);padding:0;list-style:none}
+.steps li{border-top:3px solid var(--ink);padding-top:14px}
+.steps i{display:block;font:700 clamp(96px,11vw,152px)/.92 HerosCn,"Arial Narrow",Arial,sans-serif;margin-bottom:20px}
+.steps p{margin-top:8px}
+.sum{margin-top:36px;max-width:none;font-size:16px;color:var(--quiet)}
+.sum code{overflow-wrap:anywhere;font:inherit;color:var(--ink)}
+@media(max-width:900px){.steps{grid-template-columns:minmax(0,1fr)}.steps li{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:22px}.steps i{grid-row:span 2;font-size:88px;margin:0}.steps p{grid-column:2}}
+</style>
+<section class="wrap band" id="install">
+  <h2>Install it in three steps</h2>
+  <ol class="steps">
+    <li><i aria-hidden="true">1</i><h3>Download it</h3><p>One file, 4.8 MB. There is no installer: keep it wherever you like.</p></li>
+    <li><i aria-hidden="true">2</i><h3>Open it</h3><p>Windows may say it doesn't recognise the app, because it isn't signed yet. Choose More info, then Run anyway.</p></li>
+    <li><i aria-hidden="true">3</i><h3>Connect your controller</h3><p>By cable or Bluetooth. A short lesson starts by itself and teaches the three moves you need.</p></li>
+  </ol>
+  <a class="btn" data-get href="TwoThumbs.exe" download>Download for Windows</a>
+  <small data-note role="status" style="display:block;margin-top:16px"></small>
+  <p class="sum">To check the file is the real one, compare its SHA-256: <code>5636200fb6b506300101dbe9de2d477c107714635db40a4e291ce8ded7912b7b</code></p>
+</section>
+
+<style>
+.asks{border-top:1px solid var(--hair);display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(28px,5vw,80px)}
+.asks .list{border-top:3px solid var(--ink)}
+.asks details{border-bottom:1px solid var(--hair)}
+.asks summary{display:flex;justify-content:space-between;gap:20px;align-items:center;min-height:68px;padding-block:14px;font-size:21px;line-height:1.3;cursor:pointer;list-style:none}
+.asks summary::-webkit-details-marker{display:none}
+.asks summary::after{content:"";flex:none;width:18px;height:18px;background:linear-gradient(var(--ink),var(--ink)) center/18px 3px no-repeat,linear-gradient(var(--ink),var(--ink)) center/3px 18px no-repeat}
+.asks details[open] summary::after{background-size:18px 3px,0 0}
+.asks details p{padding-bottom:24px}
+.end{border-top:3px solid var(--ink);display:flex;flex-wrap:wrap;gap:12px 40px;justify-content:space-between;padding-block:28px 40px;font-size:16px}
+.end p{color:var(--quiet);max-width:46em}
+@media(max-width:900px){.asks{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="wrap"><div class="asks band">
+  <h2>Before you download</h2>
+  <div class="list">
+    <details open><summary>Which controllers work?</summary><p>Xbox controllers and anything Windows treats as one, DualShock 4 and DualSense. On the PlayStation ones the touchpad moves the cursor too, but they don't vibrate yet.</p></details>
+    <details><summary>Can it open when Windows starts?</summary><p>Yes. It asks once, after the short lesson the first time you run it. You can change your answer in Settings, or by right-clicking its icon by the clock.</p></details>
+    <details><summary>Does it send anything online?</summary><p>No. The app has no account and makes no internet connections of its own. Your settings are one small file on your PC.</p></details>
+    <details><summary>The cursor moves twice as fast. Why?</summary><p>Steam has its own desktop controls for controllers, and both are running. Turn that layout off in Steam's controller settings, or close Steam.</p></details>
+    <details><summary>Are there places it can't reach?</summary><p>Windows' own permission prompt always needs a real mouse or keyboard. Apps that run as administrator need Two Thumbs to do the same, which is one choice in Settings.</p></details>
+    <details><summary>How do I remove it?</summary><p>Turn off Start with Windows in Settings, quit it from the icon by the clock, and delete the file.</p></details>
+  </div>
+</div></section>
+</main>
+
+<footer class="wrap"><div class="end">
+  <b>Two Thumbs</b>
+  <p>Not connected with Microsoft, Sony or Valve. Xbox, PlayStation, Windows and Steam belong to their owners. Set in TeX Gyre Heros.</p>
+</div></footer>
+
+<script>
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+
+// ---- the controller ----
+const does = {
+  LT: ["LT", "Slows the cursor for small targets. In the keyboard it types the left half."],
+  RT: ["RT", "Hold it for the quick menu. In the keyboard it types the right half."],
+  LB: ["LB", "Goes to the previous tab."],
+  RB: ["RB", "Goes to the next tab."],
+  LS: ["Left stick", "Moves the cursor. Press it to find the cursor."],
+  RS: ["Right stick", "Scrolls in any direction. Press it to middle-click."],
+  DP: ["D-pad", "Works as the arrow keys. Then A is Enter."],
+  A: ["A", "Clicks. Hold it to drag."],
+  B: ["B", "Goes back, or closes what is open."],
+  X: ["X", "Right-clicks."],
+  Y: ["Y", "Opens the keyboard."],
+  View: ["View", "Flips to your last app. Hold it to pick from all of them."],
+  Menu: ["Menu", "Opens Start. Hold it for the guide and settings."],
+};
+const right = new Set(["RT", "RB", "RS", "A", "B", "X", "Y", "Menu"]);
+const says = $("#says");
+let shown = "";
+function tell(b) {
+  if (b === shown) return;
+  shown = b;
+  says.classList.toggle("right", right.has(b));
+  says.firstElementChild.textContent = does[b][0];
+  says.lastElementChild.textContent = does[b][1];
+}
+for (const el of $$("#pad [data-b]")) {
+  const b = el.dataset.b;
+  el.setAttribute("tabindex", 0);
+  el.setAttribute("role", "button");
+  el.setAttribute("aria-label", does[b][0] + ". " + does[b][1]);
+  el.addEventListener("pointerenter", () => tell(b));
+  el.addEventListener("click", () => tell(b));
+  el.addEventListener("focus", () => tell(b));
+  el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tell(b); } });
+}
+
+// ---- the quick menu ----
+const pages = [
+  ["Web", ["Address bar", "New tab", "Forward", "Reopen tab", "Close tab", "Refresh", "Back", "Find"]],
+  ["Edit", ["Copy", "Cut", "Paste", "Select all", "Delete", "Find", "Undo", "Redo"]],
+  ["Window", ["Maximise", "Close app", "Snap right", "Next screen", "Minimise", "Desktop", "Snap left", "Task view"]],
+  ["Media", ["Volume up", "Play or pause", "Next track", "Screenshot", "Volume down", "Full screen", "Previous track", "Mute"]],
+];
+const at = (r, i) => { const a = i * Math.PI / 4 - Math.PI / 2; return [(r * Math.cos(a)).toFixed(1), (r * Math.sin(a)).toFixed(1)]; };
+function drawWheel(svg, name, slots, sel, onRed) {
+  const pick = onRed ? "#0a0a0a" : "var(--red)", disc = onRed ? "#fff" : "var(--card)", ink = onRed ? "#0a0a0a" : "var(--ink)", line = onRed ? "#bdbdc4" : "var(--hair)", hub = onRed ? "#fff" : "var(--paper)";
+  let out = `<circle r="272" fill="${disc}" stroke="${ink}" stroke-width="2"/>`;
+  for (let i = 0; i < 8; i++) out += `<path d="M${at(112, i + .5)}L${at(271, i + .5)}" stroke="${line}"/>`;
+  if (sel >= 0) out += `<path fill="${pick}" d="M${at(112, sel - .5)}L${at(272, sel - .5)}A272 272 0 0 1 ${at(272, sel + .5)}L${at(112, sel + .5)}A112 112 0 0 0 ${at(112, sel - .5)}Z"/>`;
+  slots.forEach((s, i) => {
+    const [x, y] = at(194, i).map(Number), c = i === sel ? "#fff" : ink, n = s.lastIndexOf(" ");
+    if (!s) { out += `<g transform="translate(${x - 12} ${y - 15}) scale(1.2)" fill="#5c5c63"><path d="M4.2 12V7a5.8 5.8 0 0 1 11.6 0v5" fill="none" stroke="#5c5c63" stroke-width="2.6"/><path d="M0 11h20v14H0z"/></g>`; return; }
+    const lines = n > 0 ? [s.slice(0, n), s.slice(n + 1)] : [s];
+    lines.forEach((t, j) => out += `<text x="${x}" y="${y + 8.5 + (j - (lines.length - 1) / 2) * 27}" text-anchor="middle" font-size="24" fill="${c}">${t}</text>`);
+  });
+  out += `<circle r="112" fill="${hub}" stroke="${ink}" stroke-width="2"/><text y="12" text-anchor="middle" font-size="34" fill="${ink}">${name}</text>`;
+  svg.innerHTML = out;
+}
+const wheel = $("#wheel"), list = $("#pages");
+let page = 1, sel = 2;
+function draw() {
+  drawWheel(wheel, pages[page][0], pages[page][1], sel);
+  wheel.setAttribute("aria-label", `Quick menu, ${pages[page][0]} page: ${pages[page][1].join(", ")}.`);
+  [...list.querySelectorAll("button")].forEach((b, i) => b.setAttribute("aria-pressed", i === page));
+}
+pages.forEach(([n], i) => {
+  const li = document.createElement("li"), b = document.createElement("button");
+  b.type = "button"; b.textContent = n; b.id = "page-" + n.toLowerCase();
+  b.addEventListener("click", () => { page = i; draw(); });
+  li.append(b); list.append(li);
+});
+function aim(x, y) {
+  const n = (Math.round(Math.atan2(x, -y) / (Math.PI / 4)) + 8) % 8;
+  if (n !== sel) { sel = n; draw(); }
+}
+function point(e) {
+  const r = wheel.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2, d = Math.hypot(x, y) / r.width;
+  if (d > .2 && d < .5) aim(x, y);
+}
+wheel.addEventListener("pointermove", point);
+wheel.addEventListener("pointerdown", point);
+draw();
+drawWheel($("#mine"), "My page", ["Netflix", "", "", "", "Downloads", "", "", ""], 0, true);
+
+// ---- a real controller, where the browser lets the page see one ----
+const map = ["A", "B", "X", "Y", "LB", "RB", "LT", "RT", "View", "Menu", "LS", "RS", "DP", "DP", "DP", "DP"];
+let running = false, was = "";
+function poll() {
+  let pads = [];
+  try { pads = [...navigator.getGamepads()].filter(Boolean); } catch {}
+  if (!pads.length) { running = false; return; }
+  const g = pads.find(p => p.buttons.some(b => b.pressed) || p.axes.some(a => Math.abs(a) > .3)) || pads[0];
+  const on = new Set(g.buttons.flatMap((b, i) => b.pressed && map[i] ? [map[i]] : []));
+  const [lx = 0, ly = 0, rx = 0, ry = 0] = g.axes;
+  if (Math.hypot(lx, ly) > .3) on.add("LS");
+  if (Math.hypot(rx, ry) > .3) on.add("RS");
+  for (const el of $$("#pad [data-b]")) el.classList.toggle("on", on.has(el.dataset.b));
+  $("[data-stick=L]").setAttribute("transform", `translate(${lx * 11} ${ly * 11})`);
+  $("[data-stick=R]").setAttribute("transform", `translate(${rx * 11} ${ry * 11})`);
+  const key = [...on].join();
+  if (key !== was) { const fresh = [...on].find(b => !was.split(",").includes(b)); if (fresh) tell(fresh); was = key; }
+  const s = Math.hypot(rx, ry) > Math.hypot(lx, ly) ? [rx, ry] : [lx, ly];
+  if (Math.hypot(...s) > .5) aim(...s);
+  requestAnimationFrame(poll);
+}
+const start = () => { if (!running) { running = true; poll(); } };
+addEventListener("gamepadconnected", start);
+start();
+
+// ---- the download ----
+// On claude.ai this is a private preview that can't hand out programs, so say so.
+const preview = !!window.claude || /(^|\.)claude(usercontent)?\.(ai|com)$/.test(location.hostname);
+for (const a of $$("[data-get]")) a.addEventListener("click", e => {
+  if (!preview) return;
+  e.preventDefault();
+  $$("[data-note]").forEach(n => n.textContent = "This is a preview, so there is no file here. The button works once the site is on its own address.");
+});
+}
+</script>
+</body>
+</html>
